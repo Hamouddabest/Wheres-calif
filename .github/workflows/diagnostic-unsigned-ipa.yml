@@ -47,7 +47,7 @@ jobs:
               with path.open(encoding="utf-8") as f:
                   json.load(f)
 
-          project = (root / "WheresCalif.xcodeproj/project.pbxproj").read_text()
+          project = (pathlib.Path("DiagnosticApp/WheresCalif.xcodeproj/project.pbxproj")).read_text()
           for token in ["WheresCalif", "Assets.xcassets", "IPHONEOS_DEPLOYMENT_TARGET"]:
               assert token in project, f"Xcode project is missing expected setting/reference: {token}"
 
