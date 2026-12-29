@@ -25,7 +25,7 @@ jobs:
           root = pathlib.Path("DiagnosticApp/WheresCalif")
           required = [
               root / "Info.plist",
-              root / "WheresCalif.xcodeproj/project.pbxproj",
+              pathlib.Path("DiagnosticApp/WheresCalif.xcodeproj/project.pbxproj"),
               root / "WheresCalifApp.swift",
               root / "Assets.xcassets/Contents.json",
               root / "Assets.xcassets/AppIcon.appiconset/Contents.json",
