@@ -206,7 +206,8 @@
         [self startJailbreak];
         
     }]];
-    self.jailbreakBtn.enabled = !isJailbroken && isSupported;
+    // No verified Wheres calif compatibility profile exists yet. Keep the inherited execution button disabled.
+    self.jailbreakBtn.enabled = NO;
 
     [self.view addSubview:self.jailbreakBtn];
 
