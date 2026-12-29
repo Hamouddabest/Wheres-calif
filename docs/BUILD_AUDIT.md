@@ -33,3 +33,10 @@ The Application Makefile builds the Xcode scheme named Dopamine and packages the
 3. Inspect CI workflows and document which jobs can run on hosted macOS runners.
 4. Separate harmless product branding from internal identifiers required by scripts or bootstrap components.
 5. Add a read-only compatibility report only after confirming where the app obtains device metadata.
+
+
+## Ubuntu diagnostic workflow
+
+The diagnostic-app GitHub Actions workflow now runs on `ubuntu-24.04` and performs source/project-file validation only. It checks required files, parses the app's Info.plist and asset-catalog JSON, and verifies key Xcode project references.
+
+It deliberately does **not** attempt to compile or package an iOS app. The diagnostic app uses UIKit/SwiftUI and requires Apple's iOS SDK and Xcode; those are not available on a standard Ubuntu runner. Consequently, this Ubuntu workflow does not produce an IPA artifact. A genuine iOS build must be performed by an Xcode-capable macOS build environment.
