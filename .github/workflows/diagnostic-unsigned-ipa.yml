@@ -1,4 +1,5 @@
 name: Build Wheres calif Diagnostic IPA (Ubuntu)
+# Retry after XCODE_XIP_URL secret setup
 on:
   workflow_dispatch:
   push:
