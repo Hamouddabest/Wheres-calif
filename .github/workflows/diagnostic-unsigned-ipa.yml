@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate app icon
         run: swift DiagnosticApp/make_icon.swift DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - name: Verify Xcode project and scheme
+        run: xcodebuild -list -project DiagnosticApp/WheresCalif.xcodeproj
       - name: Build unsigned app
         run: |
           set -o pipefail
