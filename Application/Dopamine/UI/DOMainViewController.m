@@ -16,6 +16,7 @@
 #import <pthread.h>
 #import <sys/sysctl.h>
 #import <sys/utsname.h>
+#include <stdlib.h>
 #import <libjailbreak/libjailbreak.h>
 
 @interface DOMainViewController ()
