@@ -38,7 +38,17 @@ jobs:
           docker-images: true
           swap-storage: true
 
+      - name: Download Xcode SDK archive
+        env:
+          XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/apple-sdk"
+          curl --fail --location --retry 5 --retry-all-errors "$XCODE_XIP_URL" -o "$RUNNER_TEMP/apple-sdk/Xcode.xip"
+          test -s "$RUNNER_TEMP/apple-sdk/Xcode.xip"
+
       - name: Install Ubuntu iOS toolchain
+        env:
+          XCODE_XIP: ${{ runner.temp }}/apple-sdk/Xcode.xip
         run: |
           # xtool's unxip dependency needs the XZ/LZMA development headers.
           sudo apt-get update
@@ -63,13 +73,8 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/swift-6.3.3/usr/bin" >> "$GITHUB_PATH"
 
-      - name: Download and import the user's Xcode SDK archive
-        env:
-          XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+      - name: Import Xcode SDK and verify toolchain
         run: |
-          mkdir -p "$RUNNER_TEMP/apple-sdk"
-          curl --fail --location --retry 5 --retry-all-errors "$XCODE_XIP_URL" -o "$RUNNER_TEMP/apple-sdk/Xcode.xip"
-          test -s "$RUNNER_TEMP/apple-sdk/Xcode.xip"
           ubuntu-ios sdk "$RUNNER_TEMP/apple-sdk/Xcode.xip"
           ubuntu-ios doctor
 
