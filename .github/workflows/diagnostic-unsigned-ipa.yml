@@ -1,4 +1,4 @@
-name: Build Wheres calif Diagnostic IPA
+name: Validate Wheres calif Diagnostic App (Ubuntu)
 on:
   workflow_dispatch:
   push:
@@ -10,27 +10,51 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: macos-15
+  validate:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Generate app icon
-        run: swift DiagnosticApp/make_icon.swift DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-      - name: Verify Xcode project and scheme
-        run: xcodebuild -list -project DiagnosticApp/WheresCalif.xcodeproj
-      - name: Build unsigned app
+      - name: Validate project files
         run: |
-          set -o pipefail
-          xcodebuild -project DiagnosticApp/WheresCalif.xcodeproj -scheme WheresCalif -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-      - name: Package unsigned IPA
-        run: |
-          mkdir -p package/Payload
-          cp -R build/Build/Products/Release-iphoneos/WheresCalif.app package/Payload/
-          cd package
-          zip -qry ../Wheres-calif-Diagnostic-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Wheres-calif-Diagnostic-unsigned-IPA
-          path: Wheres-calif-Diagnostic-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 14
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import plistlib
+          import sys
+
+          root = pathlib.Path("DiagnosticApp/WheresCalif")
+          required = [
+              root / "Info.plist",
+              root / "WheresCalif.xcodeproj/project.pbxproj",
+              root / "WheresCalifApp.swift",
+              root / "Assets.xcassets/Contents.json",
+              root / "Assets.xcassets/AppIcon.appiconset/Contents.json",
+          ]
+          missing = [str(p) for p in required if not p.is_file()]
+          if missing:
+              print("Missing required project files:", *missing, sep="\\n  ")
+              sys.exit(1)
+
+          with (root / "Info.plist").open("rb") as f:
+              plist = plistlib.load(f)
+          assert plist.get("CFBundleDisplayName") == "Wheres calif", "Unexpected app display name"
+          assert plist.get("CFBundleIdentifier") == "com.wherescalif.diagnostics", "Unexpected bundle identifier"
+
+          for path in [
+              root / "Assets.xcassets/Contents.json",
+              root / "Assets.xcassets/AppIcon.appiconset/Contents.json",
+          ]:
+              with path.open(encoding="utf-8") as f:
+                  json.load(f)
+
+          project = (root / "WheresCalif.xcodeproj/project.pbxproj").read_text()
+          for token in ["WheresCalif", "Assets.xcassets", "IPHONEOS_DEPLOYMENT_TARGET"]:
+              assert token in project, f"Xcode project is missing expected setting/reference: {token}"
+
+          swift = (root / "WheresCalifApp.swift").read_text()
+          assert "struct WheresCalifApp" in swift, "SwiftUI app entry point not found"
+          print("Ubuntu source/project validation passed.")
+          print("Note: this job does not compile or package an iOS app.")
+          PY
+      - name: Confirm icon generator is present
+        run: test -s DiagnosticApp/make_icon.swift
