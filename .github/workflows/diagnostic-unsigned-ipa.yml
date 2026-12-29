@@ -40,6 +40,9 @@ jobs:
 
       - name: Install Ubuntu iOS toolchain
         run: |
+          # xtool's unxip dependency needs the XZ/LZMA development headers.
+          sudo apt-get update
+          sudo apt-get install -y liblzma-dev pkg-config
           git clone --depth 1 https://github.com/VeloxityNL/ubuntu-ios-toolchain.git "$RUNNER_TEMP/ubuntu-ios-toolchain"
           cd "$RUNNER_TEMP/ubuntu-ios-toolchain"
           # The upstream bootstrap builds xtool and helper packages from source.
