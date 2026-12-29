@@ -1,4 +1,4 @@
-name: Build Wheres calif Diagnostic IPA (Xcode 27)
+name: Build Wheres calif Diagnostic IPA (Ubuntu)
 on:
   workflow_dispatch:
   push:
@@ -11,46 +11,112 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Show Apple build toolchain
+      - name: Check Xcode archive source
+        env:
+          XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
         run: |
-          xcodebuild -version
-          xcodebuild -showsdks
+          if [ -z "$XCODE_XIP_URL" ]; then
+            echo "::error::Add the XCODE_XIP_URL GitHub Actions secret. It must be a private, direct download URL for an Xcode .xip archive you are entitled to use."
+            exit 1
+          fi
 
-      - name: Generate app icon
+      - name: Free Ubuntu runner disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Install Ubuntu iOS toolchain
         run: |
-          mkdir -p DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset
-          swift DiagnosticApp/make_icon.swift DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-          test -s DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          git clone --depth 1 https://github.com/VeloxityNL/ubuntu-ios-toolchain.git "$RUNNER_TEMP/ubuntu-ios-toolchain"
+          cd "$RUNNER_TEMP/ubuntu-ios-toolchain"
+          sudo ./install-ubuntu.sh
+          echo "$RUNNER_TEMP/ubuntu-ios-toolchain" >> "$GITHUB_PATH"
+
+      - name: Download and import the user's Xcode SDK archive
+        env:
+          XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/apple-sdk"
+          curl --fail --location --retry 5 --retry-all-errors "$XCODE_XIP_URL" -o "$RUNNER_TEMP/apple-sdk/Xcode.xip"
+          test -s "$RUNNER_TEMP/apple-sdk/Xcode.xip"
+          ubuntu-ios sdk "$RUNNER_TEMP/apple-sdk/Xcode.xip"
+          ubuntu-ios doctor
+
+      - name: Generate app icon on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          import math
+          size = 1024
+          image = Image.new("RGB", (size, size))
+          pixels = image.load()
+          stops = [(0.0, (26, 10, 72)), (0.55, (123, 26, 199)), (1.0, (15, 8, 45))]
+          for y in range(size):
+              for x in range(size):
+                  t = (x + y) / (2 * (size - 1))
+                  for i in range(len(stops) - 1):
+                      if stops[i][0] <= t <= stops[i + 1][0]:
+                          a, ca = stops[i]
+                          b, cb = stops[i + 1]
+                          f = (t - a) / (b - a)
+                          color = tuple(round(ca[k] + (cb[k] - ca[k]) * f) for k in range(3))
+                          break
+                  pixels[x, y] = color
+          draw = ImageDraw.Draw(image)
+          draw.rounded_rectangle((190, 120, 834, 770), radius=150, outline=(255,255,255), width=34)
+          draw.polygon([(512,205),(710,280),(680,520),(512,675),(344,520),(314,280)], outline=(255,255,255), fill=None)
+          try:
+              font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 170)
+          except OSError:
+              font = ImageFont.load_default()
+          draw.text((512, 850), "WC", font=font, fill=(255,255,255), anchor="mm")
+          out = "DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          image.save(out)
+          print("Generated", out)
+          PY
+
+      - name: Convert Xcode project for Linux toolchain
+        run: |
+          ubuntu-ios convert DiagnosticApp/WheresCalif.xcodeproj \
+            --target WheresCalif \
+            --out .build/linux-ios \
+            --bundle-id com.wherescalif.diagnostics
 
       - name: Build unsigned iOS app
+        working-directory: .build/linux-ios
         run: |
-          set -o pipefail
-          xcodebuild \
-            -project DiagnosticApp/WheresCalif.xcodeproj \
-            -scheme WheresCalif \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+          ulimit -n 65536 || true
+          ubuntu-ios build
+          find . -type d -name 'WheresCalif.app' -print
 
       - name: Package unsigned IPA
         run: |
-          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/WheresCalif.app"
-          test -d "$APP_PATH"
+          APP_PATH="$(find .build/linux-ios -type d -name 'WheresCalif.app' -print -quit)"
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::The Linux toolchain did not produce WheresCalif.app. See build logs."
+            exit 1
+          fi
           mkdir -p build/ipa/Payload
-          cp -R "$APP_PATH" build/ipa/Payload/
+          cp -R "$APP_PATH" build/ipa/Payload/WheresCalif.app
           cd build/ipa
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/Wheres-calif-Diagnostic-unsigned.ipa" Payload
+          zip -qry "$GITHUB_WORKSPACE/Wheres-calif-Diagnostic-unsigned.ipa" Payload
           cd "$GITHUB_WORKSPACE"
           test -s Wheres-calif-Diagnostic-unsigned.ipa
+          unzip -l Wheres-calif-Diagnostic-unsigned.ipa | head -40
 
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
