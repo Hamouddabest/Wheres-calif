@@ -52,6 +52,9 @@ jobs:
             -e 's/swift build -c release --build-system native/swift build --jobs 2 -c release --build-system native/' \
             -e 's/swift build -c release --product actool/swift build --jobs 2 -c release --product actool/' \
             install-toolchain-upstream.sh
+          # Keep compiler diagnostics visible: upstream currently redirects the
+          # xtool build output to /dev/null, hiding the reason for failures.
+          sed -i 's/ --product xtool -Xswiftc -no-toolchain-stdlib-rpath >\/dev\/null/ --product xtool -Xswiftc -no-toolchain-stdlib-rpath/' install-toolchain-upstream.sh
           grep -n 'swift build' install-toolchain-upstream.sh
           JOBS=2 ./install-ubuntu.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
