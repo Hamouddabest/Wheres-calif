@@ -37,6 +37,8 @@ The Application Makefile builds the Xcode scheme named Dopamine and packages the
 
 ## Diagnostic IPA workflow
 
-The standalone diagnostic app workflow uses GitHub's `xcode-27` hosted runner (not macOS 15) because the app uses UIKit/SwiftUI and needs Apple's iOS SDK. It generates the app icon, builds for `iphoneos` with code signing disabled, packages the .app into an unsigned IPA, and uploads the IPA as a 14-day Actions artifact.
+The standalone diagnostic app workflow now targets `ubuntu-24.04` and uses the experimental Ubuntu iOS Toolchain project (Swift for Linux, `xtool`, and an iOS SDK imported from a user-supplied Xcode archive). It converts the diagnostic Xcode project, builds without code signing, packages the app into an unsigned IPA, and uploads the IPA as a 14-day Actions artifact.
 
-The IPA is unsigned and must be signed with a valid installation method before it can be installed. This workflow builds only the separate read-only diagnostic app; it does not build or enable jailbreak functionality. The Xcode build result is the authority on whether the current source compiles.
+**Required setup:** add a GitHub Actions repository secret named `XCODE_XIP_URL` containing a private direct-download URL for an Xcode `.xip` archive that the repository owner is entitled to use. Do not commit or publish the archive or SDK. The toolchain currently documents Ubuntu 24.04 x86_64 and Swift 6.3.3 / Xcode 26 as its tested configuration; this route is experimental and may need project-specific fixes. GitHub-hosted runner disk space and SDK extraction time are additional constraints.
+
+The IPA is unsigned and must be signed with a valid installation method before it can be installed. This workflow builds only the separate read-only diagnostic app; it does not build or enable jailbreak functionality. A successful Actions run and uploaded artifact are required before claiming an IPA exists.
