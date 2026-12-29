@@ -6,7 +6,8 @@ The Xcode project currently identifies the main app target as:
 
 - Xcode project: Application/Dopamine.xcodeproj
 - Scheme: Dopamine (referenced by Application/Makefile)
-- Bundle identifier: com.opa334.Dopamine
+- On-device display name: Wheres calif (set for Debug and Release)
+- Bundle identifier: com.opa334.Dopamine (intentionally unchanged)
 - Deployment target: iOS 15.0
 - Device families: iPhone and iPad
 - Generated Info.plist: enabled in the app target build settings
@@ -24,4 +25,4 @@ The project also contains separate helper/tool targets with their own identifier
 3. Plan a coordinated app identity change with a dedicated migration commit.
 4. Build and test the app on supported development hardware before publishing artifacts.
 
-No bundle identifier, signing setting, entitlement, exploit implementation, or kernel component was modified during this audit.
+The main app display name and photo-library usage-description wording were updated for Debug and Release. The bundle identifier, signing settings, entitlements, exploit implementation, and kernel components were not modified.
