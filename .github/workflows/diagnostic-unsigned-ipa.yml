@@ -45,7 +45,14 @@ jobs:
           # The upstream bootstrap builds xtool and helper packages from source.
           # Limit SwiftPM parallelism on GitHub's Ubuntu runner to avoid memory-pressure
           # failures during the first xtool compile.
-          sed -i 's/swift build -c release/swift build --jobs 2 -c release/g' install-toolchain-upstream.sh
+          # The upstream installer uses a longer xtool command, so patch its
+          # actual build invocations (the previous generic replacement missed it).
+          sed -i \
+            -e 's/swift build -c release --product xtool/swift build --jobs 2 -c release --product xtool/' \
+            -e 's/swift build -c release --build-system native/swift build --jobs 2 -c release --build-system native/' \
+            -e 's/swift build -c release --product actool/swift build --jobs 2 -c release --product actool/' \
+            install-toolchain-upstream.sh
+          grep -n 'swift build' install-toolchain-upstream.sh
           JOBS=2 ./install-ubuntu.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/swift-6.3.3/usr/bin" >> "$GITHUB_PATH"
