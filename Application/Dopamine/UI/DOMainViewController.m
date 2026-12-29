@@ -15,6 +15,7 @@
 #import "DOLogCrashViewController.h"
 #import <pthread.h>
 #import <sys/sysctl.h>
+#import <sys/utsname.h>
 #import <libjailbreak/libjailbreak.h>
 
 @interface DOMainViewController ()
@@ -32,6 +33,65 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     [self setupStack];
+}
+
+- (void)viewDidAppear:(BOOL)animated
+{
+    [super viewDidAppear:animated];
+    static dispatch_once_t checkOnce;
+    dispatch_once(&checkOnce, ^{
+        [self presentReadOnlyKernelCheck];
+    });
+}
+
+- (NSString *)readOnlySystemValueForKey:(const char *)key
+{
+    size_t size = 0;
+    if (sysctlbyname(key, NULL, &size, NULL, 0) != 0 || size == 0)
+        return @"Unavailable";
+    char *value = calloc(1, size + 1);
+    if (!value)
+        return @"Unavailable";
+    NSString *result = @"Unavailable";
+    if (sysctlbyname(key, value, &size, NULL, 0) == 0)
+        result = [NSString stringWithUTF8String:value] ?: @"Unavailable";
+    free(value);
+    return result;
+}
+
+- (void)presentReadOnlyKernelCheck
+{
+    struct utsname systemInfo;
+    NSString *kernelRelease = @"Unavailable";
+    if (uname(&systemInfo) == 0)
+        kernelRelease = [NSString stringWithUTF8String:systemInfo.release] ?: @"Unavailable";
+
+    NSString *systemVersion = [[UIDevice currentDevice] systemVersion] ?: @"Unknown";
+    NSString *hardware = [self readOnlySystemValueForKey:"hw.machine"];
+    NSString *build = [self readOnlySystemValueForKey:"kern.osversion"];
+    BOOL alreadyJailbroken = [[DOEnvironmentManager sharedManager] isJailbroken] ||
+                             [[DOEnvironmentManager sharedManager] isJailbrokenWithOtherJailbreak];
+
+    NSString *state = alreadyJailbroken ? @"Jailbreak state: Detected" : @"Jailbreak state: Not detected";
+    NSString *message = [NSString stringWithFormat:
+        @"Read-only device check\n\niOS: %@\nHardware: %@\nKernel release: %@\nOS build: %@\n%@\n\nCompatibility: UNVERIFIED\n\nThis build has no verified compatibility profile for this device. No kernel exploit was run.",
+        systemVersion, hardware, kernelRelease, build, state];
+
+    UIAlertController *check = [UIAlertController alertControllerWithTitle:@"Wheres calif — Kernel Check"
+                                                                   message:message
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [check addAction:[UIAlertAction actionWithTitle:@"Continue" style:UIAlertActionStyleCancel handler:nil]];
+
+    NSString *actionTitle = alreadyJailbroken ? @"Unjailbreak (Unavailable)" : @"Jailbreak (Unavailable)";
+    [check addAction:[UIAlertAction actionWithTitle:actionTitle style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        NSString *detail = alreadyJailbroken
+            ? @"Jailbreak removal is not implemented in this build. No changes were made."
+            : @"Jailbreak execution is not implemented or verified in this build. No changes were made.";
+        UIAlertController *notice = [UIAlertController alertControllerWithTitle:@"Not available" message:detail preferredStyle:UIAlertControllerStyleAlert];
+        [notice addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:notice animated:YES completion:nil];
+    }]];
+    [self presentViewController:check animated:YES completion:nil];
 }
 
 -(void)setupStack
