@@ -41,8 +41,9 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/VeloxityNL/ubuntu-ios-toolchain.git "$RUNNER_TEMP/ubuntu-ios-toolchain"
           cd "$RUNNER_TEMP/ubuntu-ios-toolchain"
-          sudo ./install-ubuntu.sh
-          echo "$RUNNER_TEMP/ubuntu-ios-toolchain" >> "$GITHUB_PATH"
+          ./install-ubuntu.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/swift-6.3.3/usr/bin" >> "$GITHUB_PATH"
 
       - name: Download and import the user's Xcode SDK archive
         env:
