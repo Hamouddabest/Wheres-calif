@@ -34,7 +34,7 @@ jobs:
             -target WheresCalif \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath "$RUNNER_TEMP/WheresCalifDerivedData" \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/WheresCalifBuild" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -42,7 +42,7 @@ jobs:
 
       - name: Package unsigned IPA
         run: |
-          APP_PATH="$RUNNER_TEMP/WheresCalifDerivedData/Build/Products/Release-iphoneos/WheresCalif.app"
+          APP_PATH="$RUNNER_TEMP/WheresCalifBuild/WheresCalif.app"
           if [ ! -d "$APP_PATH" ]; then
             echo "::error::WheresCalif.app was not produced by xcodebuild."
             exit 1
