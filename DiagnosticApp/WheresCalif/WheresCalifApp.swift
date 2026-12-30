@@ -21,7 +21,7 @@ struct CompatibilityView: View {
 
     private var processVersion: String {
         let version = ProcessInfo.processInfo.operatingSystemVersion
-        return "\(version.major).\(version.minor).\(version.patch)"
+        return "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
     }
 
     private var versionReadout: String {
