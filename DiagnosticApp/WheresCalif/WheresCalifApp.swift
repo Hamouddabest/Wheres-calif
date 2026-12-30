@@ -19,8 +19,9 @@ struct CompatibilityView: View {
     private var kernel: String {
         var info = utsname()
         guard uname(&info) == 0 else { return "Unavailable" }
-        return withUnsafePointer(to: &info.release) {
-            $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout.size(ofValue: info.release)) {
+        let release = info.release
+        return withUnsafePointer(to: release) {
+            $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout.size(ofValue: release)) {
                 String(cString: $0)
             }
         }
