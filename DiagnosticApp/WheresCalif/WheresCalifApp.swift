@@ -1,4 +1,6 @@
 import SwiftUI
+
+// Built with the native macOS Xcode runner in GitHub Actions.
 import Darwin
 import UIKit
 
