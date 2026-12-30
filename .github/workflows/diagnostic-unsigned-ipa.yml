@@ -26,6 +26,11 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
 
+      - name: Generate app icon
+        run: |
+          swift DiagnosticApp/make_icon.swift DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          test -s DiagnosticApp/WheresCalif/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
       - name: Build unsigned iOS app
         run: |
           set -o pipefail
